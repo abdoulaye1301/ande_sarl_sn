@@ -66,7 +66,10 @@ if st.session_state.authentifie:
             st.warning("Vous n'avez pas accès à cette page.")
 
     if menu == "ROUTING":
-        analyse_donnee()
+        if st.session_state.get("utilisateur") == NDAO :
+            analyse_donnee()
+        else:
+            st.warning("Cette page est en production...")
 
     if menu == "FICHE":
         if st.session_state.get("utilisateur") == DJIBRIL:
