@@ -4,6 +4,7 @@ from .detail import detail_donnees_promoteurs
 from .donnees_promoteurs import charger_donnees_promoteur
 from .stock_depart import stock_depart
 from .stock_restant import stock_retant_tata
+from fichiers_RZ.connexion import DJIBRIL
 
 
 def vente_promoteur():
@@ -14,7 +15,10 @@ def vente_promoteur():
 
     colone= st.columns([1,1.5,.5,1,1])
     # Choix de l’onglet
-    menu = colone[0].selectbox(" ", ["STOCK RESTANT", "STOCK DEPART","DETAIL VENTE"], index=0, key="menu_vente_promoteur")
+    if st.session_state.get("utilisateur")==DJIBRIL:
+        menu = colone[0].selectbox(" ", ["STOCK RESTANT", "STOCK DEPART"], index=0, key="menu_vente_promoteur")
+    else:
+        menu = colone[0].selectbox(" ", ["STOCK RESTANT", "STOCK DEPART","DETAIL VENTE"], index=0, key="menu_vente_promoteur")
     if menu == "STOCK DEPART":
         periode = "Semaine"
     elif menu == "STOCK RESTANT":
