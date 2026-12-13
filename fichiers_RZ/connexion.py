@@ -3,16 +3,16 @@ import streamlit as st
 from fichiers_RZ.style import style_connexion
 
 #-----------------MON DE PASSE------------------------
-#NDAO = st.secrets["credentials"]["ndao"]
-#OMAR = st.secrets["credentials"]["omar"]
-#MANSOUR = st.secrets["credentials"]["mansour"]
-#IBRAHIMA = st.secrets["credentials"]["ibrahima"]
-#DJIBRIL = st.secrets["credentials"]["djibril"]
-NDAO="NDAO1"
-OMAR="ANDE"
-MANSOUR="NDAO"
-IBRAHIMA="COLY01"
-DJIBRIL="DIOP"
+NDAO = st.secrets["credentials"]["ndao"]
+OMAR = st.secrets["credentials"]["omar"]
+MANSOUR = st.secrets["credentials"]["mansour"]
+IBRAHIMA = st.secrets["credentials"]["ibrahima"]
+DJIBRIL = st.secrets["credentials"]["djibril"]
+#NDAO="NDAO1"
+#OMAR="ANDE"
+#MANSOUR="NDAO"
+#IBRAHIMA="COLY01"
+#DJIBRIL="DIOP"
 
 
 def login():

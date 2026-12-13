@@ -4,8 +4,6 @@ from .donnees_promoteurs import charger_donnees_promoteur
 from fichiers_RZ.connexion import NDAO, MANSOUR, IBRAHIMA
 
 
-OMAR = ""
-
 def detail_donnees_promoteurs(Chargement, periode, dat, colone):
    
     # Choix de l’onglet

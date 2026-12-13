@@ -4,18 +4,8 @@ import pandas as pd
 from .donnees_promoteurs import charger_donnees_promoteur
 from .PDF_fiche_tata import pdf_paie_mensuelle, pdf_paie_semaine, pdf_vente_mensuelle, pdf_vente_semaine
 from fichiers_RZ.facture import charger_donnees_factures
+from fichiers_RZ.connexion import NDAO, MANSOUR, IBRAHIMA,OMAR,DJIBRIL
 
-#-----------------MON DE PASSE------------------------
-#NDAO = st.secrets["credentials"]["ndao"]
-#OMAR = st.secrets["credentials"]["omar"]
-#MANSOUR = st.secrets["credentials"]["mansour"]
-#IBRAHIMA = st.secrets["credentials"]["ibrahima"]
-#DJIBRIL = st.secrets["credentials"]["djibril"]
-NDAO="NDAO1"
-OMAR="ANDE"
-MANSOUR="NDAO"
-IBRAHIMA="COLY01"
-DJIBRIL="DIOP"
 
 def fiche_de_paie():
 
