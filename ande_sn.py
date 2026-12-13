@@ -69,7 +69,10 @@ if st.session_state.authentifie:
         analyse_donnee()
 
     if menu == "FICHE":
-        fiche_de_paie()
+        if st.session_state.get("utilisateur") == DJIBRIL:
+            st.warning("Vous n'avez pas accès à cette page")
+        else:
+            fiche_de_paie()
     if menu == "TATAS":
         conlonne_bouton=st.columns(3)
         # Bouton actualiser les factures
