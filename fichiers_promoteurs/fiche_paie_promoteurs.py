@@ -275,15 +275,15 @@ def fiche_de_paie():
         
         suivi_ventes=suivi.copy()
 
-        suivi["Salaire"] = suivi.apply(lambda x: 0 if x["Nom"].strip().upper() == "NGOUYE NDIAYE" else 5000 * x["Jours travaillés"],
+        suivi["Salaire"] = suivi.apply(lambda x: 0 if x["Nom"].strip().upper() in ["FAMA DIOUF","MARIAMA BA"] else 5000 * x["Jours travaillés"],
                 axis=1)
         # Calcule des primes en fonction de la quantité vendue
         suivi["Quantité vendue"] = (625 * suivi["Jours travaillés"]
                                     ).where((suivi["Jours travaillés"] > 0) &
                                     (suivi["Quantité vendue"] / suivi["Jours travaillés"] >= 3),0)
-        suivi["Quantité vendue"] = suivi.apply(lambda x: 0 if x["Nom"].strip().upper() == "NGOUYE NDIAYE" else x["Quantité vendue"],axis=1)
+        suivi["Quantité vendue"] = suivi.apply(lambda x: 0 if x["Nom"].strip().upper() in ["FAMA DIOUF","MARIAMA BA"] else x["Quantité vendue"],axis=1)
         # Calcule des montants nets a payer FIXES + COMMISSION
-        suivi["NET A PAYER"] = suivi.apply(lambda x: 0 if x["Nom"].strip().upper() == "NGOUYE NDIAYE" else x["Quantité vendue"]+x["Salaire"],axis=1)
+        suivi["NET A PAYER"] = suivi.apply(lambda x: 0 if x["Nom"].strip().upper() in ["FAMA DIOUF","MARIAMA BA"] else x["Quantité vendue"]+x["Salaire"],axis=1)
         # Calcule des objectifs en fonction des jours travaillés
         suivi_ventes["Objectif"] = (3 * suivi_ventes["Jours travaillés"]).where((suivi_ventes["Jours travaillés"] > 0),0)
 

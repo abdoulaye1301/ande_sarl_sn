@@ -1,5 +1,5 @@
 import streamlit as st
-from .visite_client import generate_png_report
+from .image_commande import generate_png_report
 
 
 #==============Foction commande============

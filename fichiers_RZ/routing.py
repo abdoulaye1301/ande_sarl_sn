@@ -4,6 +4,10 @@ from fichiers_RZ.localisation_clients_map import carte_clients
 from .Commandes_rz import commandes
 from .Livraison_rz import livraisons
 from .Visite_rz import client_visite
+from .suivi_des_rz import suivi_rz
+from .etude_marche import etude_de_marche
+from .client_servi_par import client_non_servi
+from .stock_restant import suivi_stock_client
 from .connexion import NDAO,OMAR,MANSOUR,DJIBRIL,IBRAHIMA
 
 @st.cache_data(ttl=None, show_spinner="Chargement des données...")
@@ -11,10 +15,18 @@ def charger_donnees():
     # FORMULAIRE V2
     url = "https://kf.kobotoolbox.org/api/v2/assets/asxA38YMJVZGntjmeDnzX3/export-settings/esWDF8FVQTJAsqGfXmENWr4/data.xlsx"
    
-    # Charger toutes les feuilles en une seule lecture
+    # FORMULAIRE V3
+    url_v3 = "https://kf.kobotoolbox.org/api/v2/assets/aSTzvyvHDrFiGKq4GRKNXR/export-settings/es3owh6HFuPNexbmDpqsX6R/data.xlsx"
+
+
+    # Charger toutes les feuilles du formulaire V2
     donnees = pd.read_excel(url,
         sheet_name=["KAMLAC RZ V2","groupe_produits","groupe_produits_restant","groupe_produits_concurrent"],
         engine="openpyxl")
+    
+    # Charger toutes les feuilles du formulaire V3
+    donnees_v3 = pd.read_excel(url_v3,
+        sheet_name=["Formulaire RZ V3","groupe_produits","groupe_produits_concurrent"],engine="openpyxl")
     
     #=======================La partie de la feuille KAMLAC RZ V2=======================#
     df11 = donnees["KAMLAC RZ V2"]
@@ -23,7 +35,7 @@ def charger_donnees():
                                  "Telephone du fournisseur", "Commentaire","Commentaire veille concurrentielle",
                                  "_Position_latitude", "_Position_longitude", "_Position_altitude", "_Position_precision","_index"]
     df1 = df11[nom_colonnes_RZ_ande]
-    #======================Renommer les colonnes=======================#
+    #----------------Renommer les colonnes -------------------#
     df1["today"] = df1["today"].dt.date
     df1=df1.sort_values(by="today", ascending=False)
     mois_fr = {1: "Janvier",2: "Février",3: "Mars",4: "Avril",5: "Mai",6: "Juin",7: 
@@ -84,7 +96,7 @@ def charger_donnees():
     #-------------------Représentation géographique---------------
     localisation = donnees_routing[["Date","Zone", "Secteur","Client","Type de client", "Point de vente","Latitude", "Longitude"]].dropna()
     localisation = localisation[(localisation["Latitude"] != 0) & (localisation["Longitude"] != 0)]
-    localisation = localisation.drop_duplicates(subset=["Client"])
+    localisation = localisation.drop_duplicates(subset=["Client"],keep="first")
     localisation = localisation.rename(columns={"Latitude": "lat", "Longitude": "lon"})
             # Attribuer une couleur à chaque zone
     zones = localisation["Zone"].unique()
@@ -117,8 +129,8 @@ def charger_donnees():
     localisation["icon_data"] = [{"url": icon_url,"width": 25, "height": 41,"anchorY": 41}] * len(localisation)
 
     #-------------------Stock restant---------------
-    donnees_stock_restant1 = df1.merge(df3, on="ID_KAMLAC_RZ", how="inner")
-    donnees_stock_restant=donnees_stock_restant1[["Date", "Zone","Secteur","Client", "Produit Restant", "Quantite Restante", "Mois", "Semaine"]]
+    donnees_stock_restant1 = donnees_routing1.merge(df3, on="ID_KAMLAC_RZ", how="inner")
+    donnees_stock_restant=donnees_stock_restant1[["Date", "Zone","Secteur","Client", "Produit Restant", "Quantite Restante","Produit", "Quantité", "Mois", "Semaine"]]
     #------------Produit concurrent--------
     donnees_produits_concurrent1=df1.merge(df4, on="ID_KAMLAC_RZ", how="inner")
     donnees_produits_concurrent=donnees_produits_concurrent1[["Date","Zone","Secteur","Client","Produit", "Produit concurrent", "Prix du carton", "Image",  "Mois", "Semaine"]]
@@ -130,7 +142,7 @@ def charger_donnees():
 def analyse_donnee():
 
     conlonne=st.columns(4)
-    conlon=st.columns(4)
+    conlon=st.columns(5)
     #col=st.columns(5)
     # Bouton en dehors de la fonction mise en cache
     if conlonne[0].button("🔃 RZ"):
@@ -143,43 +155,51 @@ def analyse_donnee():
     if st.session_state.get("utilisateur") == NDAO :
         if conlonne[3].button("Afficher la carte"):
             carte_clients(localisation, couleurs)
-        opera=conlon[0].selectbox("",["Routing","Commande","Livraison","Données"])
+        opera=conlon[0].selectbox("",["Routing","Commande","Livraison","Données","Etude","Stock client","Client non servi"])
     elif st.session_state.get("utilisateur") in [OMAR,DJIBRIL]:
         opera=conlon[0].selectbox("",["Commande","Livraison"])
 
 
     if st.session_state.get("utilisateur") == NDAO :
-        navi=conlon[1].selectbox("",["Doc Actuel","Nouveau Doc"])
-        if navi=="Nouveau Doc":
+        if opera=="Routing":
+            navi=conlon[1].selectbox("",["COLLECTIF","INDIVIDUEL"])
+        #else:
+         #   navi=conlon[1].selectbox("",["Doc Actuel","Nouveau Doc"])
+        #if navi=="Nouveau Doc":
             #-------------IMPORTATION DE NOUVEAU DOCUMENT-----------
-            uploaded_file = st.file_uploader("📁 Choisir un fichier (CSV ou Excel)", type=["csv", "xlsx"])
-            if uploaded_file is not None:
-                try:
-                    # Vérifier le type de fichier
-                    if uploaded_file.name.endswith(".csv"):
-                        Chargement = pd.read_csv(uploaded_file)
-                    else:
-                        Chargement = pd.read_excel(uploaded_file, engine='openpyxl', sheet_name="KAMLAC")
-                    st.success("✅ Fichier chargé avec succès !")
-                except Exception as e:
-                    st.error(f"Erreur lors du chargement du fichier : {e}")
-                if opera=="Commande" :
-                    commandes(Chargement,date1,conlon)
-                elif opera == "Livraison" :
-                    livraisons(Chargement,date1,conlon)
-                elif opera == "Routing" :
-                    client_visite(Routing_RZ,conlon,date1)
-                else:
-                    st.write("DONNEES BRUITES")
-        else:
-            if opera=="Commande" :
-                commandes(Routing_RZ,date1,conlon)
-            elif opera == "Livraison" :
-                livraisons(Routing_RZ,date1,conlon)
-            elif opera == "Routing" :
-                client_visite(Routing_RZ,conlon,date1)
-            else:
-                st.write("DONNEES BRUITES")
+         #   uploaded_file = st.file_uploader("📁 Choisir un fichier (CSV ou Excel)", type=["csv", "xlsx"])
+          #  if uploaded_file is not None:
+           #     try:
+            #        # Vérifier le type de fichier
+             #       if uploaded_file.name.endswith(".csv"):
+              #          Chargement = pd.read_csv(uploaded_file)
+               #     else:
+                #        Chargement = pd.read_excel(uploaded_file, engine='openpyxl', sheet_name="KAMLAC")
+                 #   st.success("✅ Fichier chargé avec succès !")
+                #except Exception as e:
+                 #   st.error(f"Erreur lors du chargement du fichier : {e}")
+                #if opera=="Commande" :
+                 #   commandes(Chargement,date1,conlon)
+                #elif opera == "Livraison" :
+                 #   livraisons(Chargement,date1,conlon)
+                #elif opera == "Données":
+                 #   client_visite(Routing_RZ,conlon,date1)
+        #else:
+        if opera=="Commande" :
+            commandes(Routing_RZ,date1,conlon)
+        elif opera == "Livraison" :
+            livraisons(Routing_RZ,date1,conlon)
+        elif opera == "Routing" :
+            suivi_rz(Routing_RZ,conlon,date1,navi)
+        elif opera== "Donn.es":
+            client_visite(Routing_RZ,conlon,date1)
+        elif opera == "Etude" :
+            etude_de_marche(Produits_concurrent,conlon,date1)
+        elif opera == "Stock client" :
+            #st.write("LES DONNEES DES STOCK RESTANT CHEZ LES CLIENTS")
+            suivi_stock_client(Stock_restant,conlon)
+        elif opera == "Client non servi" :
+            client_non_servi(Routing_RZ,conlon)
     
     elif st.session_state.get("utilisateur") in [OMAR,DJIBRIL]:
         if opera=="Commande" :

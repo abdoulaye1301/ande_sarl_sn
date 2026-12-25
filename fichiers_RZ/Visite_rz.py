@@ -10,7 +10,6 @@ def client_visite(donnee,col,date1):
 
     # Filtrer les données selon la plage sélectionnée
     donnee = donnee[(donnee["Date"] >= start_date) & (donnee["Date"] <= end_date)]
-    st.subheader("Contenu de la feuille sélectionnée :")
     st.dataframe(donnee)
      # Afficher les résultats
     #st.write(f"Résultats entre {start_date} et {end_date} :")
