@@ -149,12 +149,12 @@ def calculer_indicateurs(stock_actuel):
             return "Données insuffisantes"
 
         if couverture <= 3:
-            return "Réapprovisionnement urgent(<= 3j)"
+            return "Urgent (<= 3j)"
 
         if couverture <= 6:
             return "À surveiller (<= 6j)"
 
-        return "Stock suffisant (> 6j)"
+        return "Suffisant (> 6j)"
 
     data["Alerte"] = data.apply(alerte_stock, axis=1)
 
@@ -174,59 +174,100 @@ def calculer_indicateurs(stock_actuel):
             return "À vérifier"
 
         if couverture <= 7:
-            return "Rotation rapide (<= 7j)"
+            return "Rapide (<= 7j)"
 
         if couverture >= 15:
-            return "Rotation lente (>= 15j)"
+            return "Lente (>= 15j)"
 
-        return "Rotation normale (7j < x < 15j)"
+        return "Normale (7j < x < 15j)"
 
     data["Analyse rotation"] = data.apply(rotation, axis=1)
 
     return data
 
 # Stock actuel par client et produit
+# =====================================================
+# TABLEAU UNIQUE : STOCK ACTUEL ET ANALYSE DE ROTATION
+# =====================================================
+
 def afficher_tableau_stock(data):
 
-    st.markdown("### 📦 Stock actuel par client et produit")
+    st.markdown("### 📦 Stock actuel et analyse de rotation par client et produit")
 
-    tableau = data[["Client","Produit","Stock actuel","Livré","Qte vendu"]].copy()
+    colonnes = [
+        "Date",
+        "Secteur",
+        "Client",
+        "Produit",
+        "Stock actuel",
+        "Livré",
+        "Qte vendu",
+        "Consommation moyenne/jour",
+        "Jours de couverture",
+        "Alerte",
+        "Analyse rotation"
+    ]
+
+    tableau = data[colonnes].copy()
+
+    # Trier : les produits nécessitant une intervention apparaissent en premier
+    tableau = tableau.sort_values(
+        "Jours de couverture",
+        ascending=True,
+        na_position="last"
+    )
 
     st.dataframe(
-        tableau.sort_values(["Client", "Produit"]),
-        use_container_width=True,hide_index=True,
+        tableau,
+        use_container_width=True,
+        hide_index=True,
         column_config={
+            "Date": st.column_config.DateColumn("Date", format="DD/MM/YYYY"),
+            "Secteur": st.column_config.TextColumn("Secteur"),
             "Client": st.column_config.TextColumn("Client"),
             "Produit": st.column_config.TextColumn("Produit"),
             "Stock actuel": st.column_config.NumberColumn(
-                "Stock actuel",format="%.0f"),
-            "Livré": st.column_config.NumberColumn("Livré",format="%.0f"),
-            "Qte vendu": st.column_config.NumberColumn("Qte vendu",format="%.0f")
-        })
-
-# Alertes de réapprovisionnement
-def afficher_alertes(data):
-
-    st.markdown("### 🚨 Alertes de réapprovisionnement")
-
-    alertes = data[
-        data["Alerte"].isin([
-            "Rupture", "Réapprovisionnement urgent (<= 3j)","À surveiller (<= 6j)"])].copy()
-
-    if alertes.empty:
-
-        st.success("Aucun client ne nécessite actuellement un réapprovisionnement selon les seuils définis (> 6j).")
-
-    else:
-
-        st.dataframe(
-            alertes[["Zone","Secteur","Client","Produit",
-                    "Stock actuel","Consommation moyenne/jour","Jours de couverture","Alerte"]
-            ].sort_values("Jours de couverture",na_position="last"
+                "Stock actuel", format="%.0f"
             ),
-            use_container_width=True,
-            hide_index=True
-        )
+            "Livré": st.column_config.NumberColumn(
+                "Qte livrée", format="%.0f"
+            ),
+            "Qte vendu": st.column_config.NumberColumn(
+                "Qte vendue", format="%.0f"
+            ),
+            "Consommation moyenne/jour": st.column_config.NumberColumn(
+                "Conso./jour", format="%.2f"
+            ),
+            "Jours de couverture": st.column_config.NumberColumn(
+                "Couverture", format="%.0f"
+            ),
+            "Alerte": st.column_config.TextColumn("Alerte"),
+            "Analyse rotation": st.column_config.TextColumn("Rotation")
+        }
+    )
+# Alertes de réapprovisionnement
+#def afficher_alertes(data):
+
+ #   st.markdown("### 🚨 Alertes de réapprovisionnement")
+
+  #  alertes = data[
+   #     data["Alerte"].isin([
+    #        "Rupture", "Urgent (<= 3j)","À surveiller (<= 6j)"])].copy()
+
+    #if alertes.empty:
+
+    #    st.success("Aucun client ne nécessite actuellement un réapprovisionnement selon les seuils définis (> 6j).")
+
+    #else:
+
+     #   st.dataframe(
+      #      alertes[["Zone","Secteur","Client","Produit",
+       #             "Stock actuel","Consommation moyenne/jour","Jours de couverture","Alerte"]
+        #    ].sort_values("Jours de couverture",na_position="last"
+         #   ),
+          #  use_container_width=True,
+           # hide_index=True
+        #)
 
 # Comparaison du stock d'un produit chez tous les clients
 def afficher_comparaison(data):
@@ -254,7 +295,7 @@ def afficher_comparaison(data):
     c2.metric("Stock total",f"{comparaison['Stock actuel'].sum():,.0f}")
 
     c3.metric("Clients en alerte",comparaison["Alerte"].isin([
-        "Rupture","Réapprovisionnement urgent","À surveiller"]).sum())
+        "Rupture","Urgent (<= 3j)","À surveiller (<= 6j)"]).sum())
 
     # Tableau comparatif
     st.dataframe(
@@ -269,15 +310,15 @@ def afficher_comparaison(data):
     st.bar_chart(graphique)
 
 
-def afficher_rotation(data):
+#def afficher_rotation(data):
 
-    st.markdown("---")
-    st.markdown("### 🔄 Analyse de rotation des produits")
+    #st.markdown("---")
+    #st.markdown("### 🔄 Analyse de rotation des produits")
 
-    rotation = data[["Date","Secteur","Client","Produit","Stock actuel","Qte vendu","Consommation moyenne/jour","Jours de couverture","Analyse rotation"]].copy()
+    #rotation = data[["Date","Secteur","Client","Produit","Stock actuel","Qte vendu","Consommation moyenne/jour","Jours de couverture","Analyse rotation"]].copy()
 
-    rotation = rotation.sort_values("Jours de couverture",ascending=False,na_position="last")
-    st.dataframe(rotation,use_container_width=True,hide_index=True)
+    #rotation = rotation.sort_values("Jours de couverture",ascending=False,na_position="last")
+    #st.dataframe(rotation,use_container_width=True,hide_index=True)
 
     # Synthèse par produit
     st.markdown("#### Synthèse de rotation par produit")
@@ -287,7 +328,7 @@ def afficher_rotation(data):
         .agg(
             Nombre_clients=("Client", "nunique"),
             Stock_total=("Stock actuel", "sum"),
-            Consommation_moyenne_totale=("Consommation moyenne/jour", "sum")
+            Conso_moyenne_totale=("Consommation moyenne/jour", "sum")
         ).reset_index()
     )
 
@@ -356,9 +397,11 @@ def suivi_stock_client(df,col):
     #st.markdown("### 🔎 Filtres")
 
     #col1, col2, col3 = st.columns(3)
-    with col[1] :
-        visionage = st.multiselect("",["Stock actuel","Analyse Rotation","Alertes","Comparaison stock","Historique passages"])
-
+    with col[1]:
+        visionage = st.multiselect(
+            "",["Stock et rotation","Comparaison stock","Historique passages"],
+            default=["Stock et rotation"]
+        )
     with col[2]:
         zones = ["Toutes"] + sorted(stock_global["Zone"].dropna().unique().tolist())
         zone = st.selectbox("Zone",zones,key="filtre_stock_zone")
@@ -400,20 +443,20 @@ def suivi_stock_client(df,col):
     c4.metric(
         "Clients à réapprovisionner",
         donnees_filtrees[
-            donnees_filtrees["Alerte"].isin(["Rupture","Réapprovisionnement urgent"])]["Client"].nunique())
+            donnees_filtrees["Alerte"].isin(["Rupture","Urgent (<= 3j)"])]["Client"].nunique())
 
     # ------------------------------------
     # 7. TABLEAU PRINCIPAL
     # ------------------------------------
-    if "Stock actuel" in visionage :
+    if "Stock et rotation" in visionage :
         afficher_tableau_stock(donnees_filtrees)
 
     # ------------------------------------
     # 8. ALERTES
     # ------------------------------------
     
-    if "Alertes" in visionage :
-        afficher_alertes(donnees_filtrees)
+    #if "Alertes" in visionage :
+     #   afficher_alertes(donnees_filtrees)
 
     # ------------------------------------
     # 9. COMPARAISON GLOBALE
@@ -425,12 +468,7 @@ def suivi_stock_client(df,col):
     if "Comparaison stock" in visionage :
         afficher_comparaison(stock_global)
 
-    # ------------------------------------
-    # 10. ANALYSE DE ROTATION
-    # ------------------------------------
-
-    if "Analyse Rotation" in visionage :
-        afficher_rotation(donnees_filtrees)
+  
 
     # ------------------------------------
     # 11. HISTORIQUE

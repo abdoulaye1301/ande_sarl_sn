@@ -47,6 +47,7 @@ def facturation():
     colo=st.columns(3)
 
     num_semaine = Chargement["Numero_semaine"].unique()
+    
 
     #choix_equipe = colo[0].selectbox("Choisir l'équipe", donnee_RZ_ordo["Equipe"].unique().tolist())
     #donnee_RZ_ordo_1 = donnee_RZ_ordo[donnee_RZ_ordo["Equipe"] == choix_equipe]
@@ -79,6 +80,8 @@ def facturation():
     elif periode == "Semaine":
         #-----------PROMOTEURS----------------#
         semaine = colo[2].selectbox("", num_semaine)
+        avant_dernier_semaine = semaine - 1
+
         stationnement = Team_Leader[(Team_Leader["Numero_semaine"] == semaine)]
         transport = Team_Leader[(Team_Leader["Numero_semaine"] == semaine)]
         donne_vente = Chargement[(Chargement["Operation"] == "Vente") & (Chargement["Numero_semaine"] == semaine)]
@@ -94,6 +97,10 @@ def facturation():
         #----------DJIBRIL DIOP----------------#
         donnee_RZ_ = donnee_RZ_ordo[(donnee_RZ_ordo["Numero_semaine"] == semaine)]
         
+        
+        #----------AVANT DERNIER SEMAINE----------------#
+        donnee_RZ_avant = donnee_RZ_ordo[(donnee_RZ_ordo["Numero_semaine"] == avant_dernier_semaine)]
+            
         total_versement_rz=donnee_RZ_ordo[(donnee_RZ_ordo["Equipe"] == "RZ") & (donnee_RZ_ordo["Operation"] == "VERSEMENT") & 
                                           (donnee_RZ_ordo["Numero_semaine"] == semaine)]["Montant"].sum()
         total_versement_tata=donnee_RZ_ordo[(donnee_RZ_ordo["Equipe"] == "TATA") & (donnee_RZ_ordo["Operation"] == "VERSEMENT") &
@@ -115,8 +122,19 @@ def facturation():
 
         #----------------DJIBRIL DIOP----------------#
         donnee_RZ_ = donnee_RZ_ordo[donnee_RZ_ordo["Mois"] == mois]
+    
+    
+    #----------------AVANT DERNIER SEMAINE----------------#
+    if periode == "Semaine":
+        donnee_facture_avant=donnee_RZ_avant[(donnee_RZ_avant["Operation"]=="FACTURE") & (donnee_RZ_avant["Equipe"] == "RZ")]
+        donnee_versement_avant=donnee_RZ_avant[(donnee_RZ_avant["Operation"]=="VERSEMENT") & (donnee_RZ_avant["Equipe"] == "RZ")]
 
+        total_versement_rz_avant=donnee_versement_avant[(donnee_versement_avant["Equipe"] == "RZ")]["Montant"].sum()
+        total_facture_rz_avant=donnee_facture_avant[(donnee_facture_avant["Equipe"] == "RZ")]["Montant"].sum()
+
+        difference_facture_versement = total_facture_rz_avant - total_versement_rz_avant
      #----------------DJIBRIL DIOP----------------#
+
     donnee_facture=donnee_RZ_[(donnee_RZ_["Operation"]=="FACTURE") & (donnee_RZ_["Equipe"] == "RZ")]
     donnee_versement=donnee_RZ_[(donnee_RZ_["Operation"]=="VERSEMENT") & (donnee_RZ_["Equipe"] == "RZ")]
 
@@ -201,7 +219,12 @@ def facturation():
         if st.session_state.get("utilisateur") in [NDAO, OMAR]:            
             st.metric("TRANSPORT TOTALE", f"{transport['Transport'].sum():,.0f}".replace(",", " ")+" F")
         if st.session_state.get("utilisateur") in [NDAO, OMAR, DJIBRIL]:
-            st.metric("**VERSEMENT D (RZ)**", f"{total_versement_rz:,.0f}".replace(",", " ")+" F")
+            if (st.session_state.get("utilisateur") in [NDAO, OMAR]) or ((st.session_state.get("utilisateur") == DJIBRIL) and (total_versement_rz_avant == total_facture_rz_avant)):
+                st.metric("**VERSEMENT D (RZ)**", f"{total_versement_rz:,.0f}".replace(",", " ")+" F")
+            elif st.session_state.get("utilisateur") in [NDAO, OMAR] :
+                st.metric("**FACTURE + VENTE TATAS**", f"{total_facture_rz_avant + donnee_ordre['Montant A verser'].sum():,.2f}".replace(",", " ")+" F")
+            else :
+                st.error(f"Veillez compléter le versement de la semaine {avant_dernier_semaine} afin voir le montant versé par les RZ")
     with colo_versement[3]:
         st.markdown(
                     """
@@ -220,7 +243,10 @@ def facturation():
         if st.session_state.get("utilisateur") in [NDAO, OMAR]:                 
             st.metric("STATIONNEMENT TOTALE", f"{stationnement['Stationnement'].sum():,.0f}".replace(",", " ")+" F")
         if st.session_state.get("utilisateur") in [NDAO, OMAR, DJIBRIL]:
-            st.metric("**VERSEMENT D (RZ + TATAS)**", f"{total_versement_rz + total_versement_tata:,.0f}".replace(",", " ")+" F")
+            if (st.session_state.get("utilisateur") in [NDAO, OMAR]) or ((st.session_state.get("utilisateur") == DJIBRIL) and (total_versement_rz_avant == total_facture_rz_avant)) :
+                st.metric("**VERSEMENT D (RZ + TATAS)**", f"{total_versement_rz + total_versement_tata:,.0f}".replace(",", " ")+" F")
+            else :
+                st.error(f"Veillez compléter le versement de la semaine {avant_dernier_semaine} afin de voir le montant versé par les équipes")
         
 
     #-------------DJIBRIL DIOP----------------#
@@ -263,18 +289,22 @@ def facturation():
     # Affichage des factures, remises, versements et soldes par agent
     col1, col2 = st.columns([2, 2])
     if st.session_state.get("utilisateur") in [NDAO, OMAR, DJIBRIL]:
-        with col1:
-            st.markdown("<h4 style='text-align: center;'>Factures & Versements par RZ</h4>", unsafe_allow_html=True)   
-            st.dataframe(agregation,hide_index=True)
 
-        # Affichage du détail des opérations
-        with col2:
-            #if st.button("Détail", key="detail"):
-            colonnes_detail = ["Date", "Agent", "Operation", "Montant", "Remise", "Mode de versement"]
-            donnee_RZ_ = donnee_RZ_[colonnes_detail].sort_values(by="Date", ascending=False)
-            donnee_RZ_["Montant"] = donnee_RZ_["Montant"].apply(lambda x: f"{x:,.0f}".replace(",", " "))
-            donnee_RZ_["Remise"] = donnee_RZ_["Remise"].apply(lambda x: f"{x:,.0f}".replace(",", " "))
-            donnee_RZ_["Remise"] = donnee_RZ_["Remise"].apply(lambda x: 0 if x =="nan" else x)
-            st.markdown("<h4 style='text-align: center;'>Détail des opérations</h4>", unsafe_allow_html=True)
-            st.write(donnee_RZ_)
+        colonnes_detail = ["Date", "Agent", "Operation", "Montant", "Remise", "Mode de versement"]
+        donnee_RZ_ = donnee_RZ_[colonnes_detail].sort_values(by="Date", ascending=False)
+        donnee_RZ_["Montant"] = donnee_RZ_["Montant"].apply(lambda x: f"{x:,.0f}".replace(",", " "))
+        donnee_RZ_["Remise"] = donnee_RZ_["Remise"].apply(lambda x: f"{x:,.0f}".replace(",", " "))
+        donnee_RZ_["Remise"] = donnee_RZ_["Remise"].apply(lambda x: 0 if x =="nan" else x)
+
+        if  (st.session_state.get("utilisateur") in [NDAO, OMAR]) or ((st.session_state.get("utilisateur") == DJIBRIL) and (total_versement_rz_avant == total_facture_rz_avant)) :
+            with col1:
+                st.markdown("<h4 style='text-align: center;'>Factures & Versements par RZ</h4>", unsafe_allow_html=True)   
+                st.dataframe(agregation,hide_index=True)
+            # Affichage du détail des opérations
+            with col2:
+                #if st.button("Détail", key="detail"):
+                st.markdown("<h4 style='text-align: center;'>Détail des opérations</h4>", unsafe_allow_html=True)
+                st.write(donnee_RZ_)
+        else :
+            st.error(f"Veillez compléter le versement de la semaine {avant_dernier_semaine} afin que vous puissiez voir les détails de cette semaine, merci.")
 
