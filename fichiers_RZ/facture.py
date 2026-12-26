@@ -219,9 +219,9 @@ def facturation():
         if st.session_state.get("utilisateur") in [NDAO, OMAR]:            
             st.metric("TRANSPORT TOTALE", f"{transport['Transport'].sum():,.0f}".replace(",", " ")+" F")
         if st.session_state.get("utilisateur") in [NDAO, OMAR, DJIBRIL]:
-            if (st.session_state.get("utilisateur") in [NDAO, OMAR]) or ((st.session_state.get("utilisateur") == DJIBRIL) and (total_versement_rz_avant == total_facture_rz_avant)):
+            if (st.session_state.get("utilisateur") in [NDAO]) or ((st.session_state.get("utilisateur") in [DJIBRIL,OMAR]) and (total_versement_rz_avant == total_facture_rz_avant)):
                 st.metric("**VERSEMENT D (RZ)**", f"{total_versement_rz:,.0f}".replace(",", " ")+" F")
-            elif st.session_state.get("utilisateur") in [NDAO, OMAR] :
+            elif st.session_state.get("utilisateur") in [NDAO] :
                 st.metric("**FACTURE + VENTE TATAS**", f"{total_facture_rz_avant + donnee_ordre['Montant A verser'].sum():,.2f}".replace(",", " ")+" F")
             else :
                 st.error(f"Veillez compléter le versement de la semaine {avant_dernier_semaine} afin voir le montant versé par les RZ")
@@ -243,7 +243,7 @@ def facturation():
         if st.session_state.get("utilisateur") in [NDAO, OMAR]:                 
             st.metric("STATIONNEMENT TOTALE", f"{stationnement['Stationnement'].sum():,.0f}".replace(",", " ")+" F")
         if st.session_state.get("utilisateur") in [NDAO, OMAR, DJIBRIL]:
-            if (st.session_state.get("utilisateur") in [NDAO, OMAR]) or ((st.session_state.get("utilisateur") == DJIBRIL) and (total_versement_rz_avant == total_facture_rz_avant)) :
+            if (st.session_state.get("utilisateur") in [NDAO]) or ((st.session_state.get("utilisateur") in [DJIBRIL,OMAR]) and (total_versement_rz_avant == total_facture_rz_avant)) :
                 st.metric("**VERSEMENT D (RZ + TATAS)**", f"{total_versement_rz + total_versement_tata:,.0f}".replace(",", " ")+" F")
             else :
                 st.error(f"Veillez compléter le versement de la semaine {avant_dernier_semaine} afin de voir le montant versé par les équipes")
@@ -296,7 +296,7 @@ def facturation():
         donnee_RZ_["Remise"] = donnee_RZ_["Remise"].apply(lambda x: f"{x:,.0f}".replace(",", " "))
         donnee_RZ_["Remise"] = donnee_RZ_["Remise"].apply(lambda x: 0 if x =="nan" else x)
 
-        if  (st.session_state.get("utilisateur") in [NDAO, OMAR]) or ((st.session_state.get("utilisateur") == DJIBRIL) and (total_versement_rz_avant == total_facture_rz_avant)) :
+        if  (st.session_state.get("utilisateur") in [NDAO]) or ((st.session_state.get("utilisateur") in [DJIBRIL,OMAR]) and (total_versement_rz_avant == total_facture_rz_avant)) :
             with col1:
                 st.markdown("<h4 style='text-align: center;'>Factures & Versements par RZ</h4>", unsafe_allow_html=True)   
                 st.dataframe(agregation,hide_index=True)
