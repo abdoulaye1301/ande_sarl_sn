@@ -224,7 +224,7 @@ def facturation():
             elif st.session_state.get("utilisateur") in [NDAO] :
                 st.metric("**FACTURE + VENTE TATAS**", f"{total_facture_rz_avant + donnee_ordre['Montant A verser'].sum():,.2f}".replace(",", " ")+" F")
             else :
-                st.error(f"Veillez compléter le versement de la semaine {avant_dernier_semaine} afin voir le montant versé par les RZ")
+                st.error(f"Il y'a des versements des RZ de la semaine {avant_dernier_semaine} non renségnés, veillez selectionner semaine {avant_dernier_semaine} afin de les compléter.")
     with colo_versement[3]:
         st.markdown(
                     """
